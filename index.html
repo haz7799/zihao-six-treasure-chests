@@ -218,6 +218,33 @@
   #change-controls, #reveal-final { text-align: center; margin-top: 12px; display: none; }
   .message { text-align: center; font-size: 1.1em; margin: 10px 0; color: var(--pink-dark); font-weight: bold; }
   #gift-pool-game h2 { text-align: center; color: var(--pink-dark); font-size: 1.5em; margin: 0 0 6px; }
+  #result-page {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(255,245,248,0.95);
+    z-index: 1000;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+  }
+  #result-page.show {
+    display: flex;
+    opacity: 1;
+  }
+  #result-page h2 {
+    color: #ff6b9d;
+    font-size: 2em;
+    margin-bottom: 15px;
+  }
+  #result-video {
+    max-width: 90%;
+    max-height: 60vh;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(255,107,157,0.3);
+  }
   @media (max-width: 600px) {
     .card { width: 120px; height: 170px; }
     h1 { font-size: 1.8em; }
@@ -257,6 +284,13 @@
     </div>
     <div class="controls">
       <button id="reset-btn" class="secondary">返回設定</button>
+    </div>
+  </div>
+  <div id="result-page">
+    <h2>🎉 結算！你得到了這個禮物！</h2>
+    <video id="result-video" src="result-video.mp4" controls autoplay muted playsinline></video>
+    <div class="controls" style="margin-top:20px;">
+      <button id="back-from-result" class="secondary">返回設定</button>
     </div>
   </div>
 <script>
@@ -552,6 +586,30 @@ document.getElementById('reveal-chosen-btn').addEventListener('click', () => {
   revealCard(card, assignment[chosenCard]);
   document.getElementById('game-message').textContent = '這就是你得到的禮物！';
   document.getElementById('reveal-final').style.display = 'none';
+  setTimeout(() => {
+    const resultPage = document.getElementById('result-page');
+    resultPage.style.display = 'flex';
+    setTimeout(() => resultPage.classList.add('show'), 50);
+    const video = document.getElementById('result-video');
+    video.currentTime = 0;
+    video.play().catch(() => {});
+  }, 800);
+});
+
+document.getElementById('back-from-result').addEventListener('click', () => {
+  const resultPage = document.getElementById('result-page');
+  resultPage.classList.remove('show');
+  setTimeout(() => {
+    resultPage.style.display = 'none';
+    document.getElementById('result-video').pause();
+  }, 1200);
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('setup').style.display = 'block';
+  document.getElementById('to-pool-btn').disabled = false;
+  document.getElementById('to-pool-btn').textContent = '下一步：介紹禮物池';
+  document.querySelectorAll('input[name="forced"]').forEach(r => r.checked = false);
+  document.querySelectorAll('input[name="lastflip"]').forEach(r => r.checked = false);
+  document.querySelectorAll('.setup-card').forEach(c => c.classList.remove('selected', 'last-selected'));
 });
 
 document.getElementById('reset-btn').addEventListener('click', () => {
