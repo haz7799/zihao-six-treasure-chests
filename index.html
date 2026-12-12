@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梓豪與他的六個寶箱</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Noto+Sans+TC:wght@400;700&display=swap');
+  :root {
+    --pink: #ff9ec4;
+    --pink-dark: #ff6b9d;
+    --cream: #fff5f8;
+    --text: #5a3a4a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Mochiy Pop One', 'Noto Sans TC', sans-serif;
+    background: linear-gradient(135deg, #ffeef5 0%, #fff0f8 50%, #f5e6ff 100%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px;
+  }
+  h1 {
+    font-family: 'Mochiy Pop One', sans-serif;
+    color: var(--pink-dark);
+    text-align: center;
+    margin: 10px 0 15px;
+    font-size: 2.4em;
+    text-shadow: 2px 2px 0 #fff;
+  }
+  h1::before { content: '🎀 '; }
+  h1::after { content: ' 🎀'; }
+  #setup, #pool-intro, #game { width: 100%; max-width: 1000px; }
+  .setup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .setup-card {
+    background: #fff;
+    border-radius: 24px;
+    padding: 16px;
+    border: 3px solid #ffd0e0;
+    box-shadow: 0 6px 16px rgba(255,150,180,0.15);
+  }
+  .setup-card.selected { border-color: var(--pink-dark); box-shadow: 0 0 16px rgba(255,107,157,0.4); }
+  .setup-card.last-selected { border-color: #c9a0ff; }
+  .setup-card h3 { margin: 0 0 8px; color: var(--pink-dark); font-size: 1.3em; }
+  label { display: block; margin: 6px 0 3px; font-size: 0.85em; color: #a07080; }
+  input[type="text"] {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 20px;
+    border: 2px solid #ffd0e0;
+    background: #fffafc;
+    color: var(--text);
+    font-size: 0.95em;
+    font-family: inherit;
+  }
+  input[type="file"] { margin-top: 4px; color: #a07080; font-size: 0.8em; }
+  .preview {
+    margin-top: 8px;
+    width: 100%;
+    height: 110px;
+    border-radius: 18px;
+    background: #fff5f8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 2px dashed #ffd0e0;
+  }
+  .preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .preview span { color: #c090a0; font-size: 0.8em; }
+  .force-label, .last-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    cursor: pointer;
+    font-size: 0.85em;
+  }
+  .force-label { color: var(--pink-dark); }
+  .last-label { color: #b080d0; }
+  button {
+    background: linear-gradient(145deg, #ff9ec4, #ff6b9d);
+    color: white;
+    border: none;
+    padding: 12px 26px;
+    font-size: 1.05em;
+    font-weight: bold;
+    border-radius: 30px;
+    cursor: pointer;
+    font-family: inherit;
+    box-shadow: 0 4px 12px rgba(255,107,157,0.3);
+  }
+  button:hover { transform: translateY(-2px); }
+  button.secondary {
+    background: #f0d0e0;
+    color: #8a5a70;
+    margin-left: 10px;
+  }
+  .controls { text-align: center; margin: 18px 0; }
+  .pool-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin: 12px 0;
+    padding: 14px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 24px;
+    border: 3px solid #ffd0e0;
+  }
+  .pool-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 120px;
+    padding: 10px;
+    background: #fff;
+    border-radius: 20px;
+    border: 2px solid #ffd0e0;
+    position: relative;
+  }
+  .pool-item.crossed { opacity: 0.45; }
+  .pool-item.crossed::after {
+    content: '✕';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 2.2em;
+    color: var(--pink-dark);
+  }
+  .pool-item img { width: 80px; height: 60px; object-fit: contain; border-radius: 12px; margin-bottom: 4px; }
+  .pool-item .name { font-size: 0.8em; text-align: center; }
+  .cards-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    margin: 20px 0;
+  }
+  .card {
+    width: 160px;
+    height: 220px;
+    perspective: 1000px;
+    cursor: pointer;
+  }
+  .card.disabled { cursor: default; }
+  .card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.6s ease;
+    transform-style: preserve-3d;
+  }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .card-front, .card-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(255,150,180,0.2);
+  }
+  .card-front {
+    background: linear-gradient(160deg, #fff5f8, #ffe0f0);
+    border: 3px solid #ff9ec4;
+    color: var(--pink-dark);
+  }
+  .card-front .num { font-size: 2.2em; font-weight: bold; margin-bottom: 6px; }
+  .gift-box {
+    width: 64px; height: 54px;
+    background: linear-gradient(145deg, #ff9ec4, #ff6b9d);
+    border-radius: 10px;
+    position: relative;
+  }
+  .gift-box::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    height: 7px;
+    background: #fff;
+    transform: translateY(-50%);
+  }
+  .gift-box::after {
+    content: '';
+    position: absolute;
+    left: 50%; top: 0; bottom: 0;
+    width: 7px;
+    background: #fff;
+    transform: translateX(-50%);
+  }
+  .card-back {
+    background: #fff;
+    color: var(--text);
+    transform: rotateY(180deg);
+    padding: 8px;
+    overflow: hidden;
+    border: 3px solid #ffd0e0;
+  }
+  .card-back img { max-width: 100%; max-height: 140px; object-fit: contain; border-radius: 10px; margin-bottom: 4px; }
+  .card-back .name { font-weight: bold; font-size: 0.9em; text-align: center; }
+  .card.selected-gift .card-front { box-shadow: 0 0 20px #ff9ec4; border-color: var(--pink-dark); }
+  #change-controls, #reveal-final { text-align: center; margin-top: 12px; display: none; }
+  .message { text-align: center; font-size: 1.1em; margin: 10px 0; color: var(--pink-dark); font-weight: bold; }
+  #gift-pool-game h2 { text-align: center; color: var(--pink-dark); font-size: 1.5em; margin: 0 0 6px; }
+  @media (max-width: 600px) {
+    .card { width: 120px; height: 170px; }
+    h1 { font-size: 1.8em; }
+  }
+</style>
+</head>
+<body>
+  <h1>梓豪與他的六個寶箱</h1>
+  <div id="setup">
+    <div class="setup-grid" id="setup-grid"></div>
+    <div class="controls">
+      <button id="to-pool-btn">下一步：介紹禮物池</button>
+    </div>
+  </div>
+  <div id="pool-intro" style="display:none;">
+    <h2 style="text-align:center; color:#ff6b9d;">禮物池介紹</h2>
+    <p style="text-align:center; color:#a07080;">以下是所有可能開出的禮物，確認後開始遊戲。</p>
+    <div class="pool-list" id="pool-list-intro"></div>
+    <div class="controls">
+      <button id="start-game-btn">下一步：開始遊戲</button>
+      <button id="back-to-setup" class="secondary">返回設定</button>
+    </div>
+  </div>
+  <div id="game" style="display:none;">
+    <div id="gift-pool-game">
+      <h2>禮物池</h2>
+      <div class="pool-list" id="pool-list-game"></div>
+    </div>
+    <div class="message" id="game-message">請選擇一個寶箱吧～</div>
+    <div class="cards-container" id="cards-container"></div>
+    <div id="change-controls">
+      <p style="color:#a07080; margin-bottom:10px; font-size:0.95em;">只有一次機會可以改選哦～</p>
+      <button id="confirm-choice-btn">確認選擇</button>
+    </div>
+    <div id="reveal-final">
+      <button id="reveal-chosen-btn">揭曉所選的寶箱</button>
+    </div>
+    <div class="controls">
+      <button id="reset-btn" class="secondary">返回設定</button>
+    </div>
+  </div>
+<script>
+const NUM_CARDS = 6;
+let gifts = [];
+let forcedIndex = -1;
+let lastFlipIndex = -1;
+let chosenCard = -1;
+let hasChanged = false;
+let phase = 'pick';
+let assignment = [];
+let revealQueue = [];
+let remainingGifts = [];
+
+function initSetup() {
+  const grid = document.getElementById('setup-grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < NUM_CARDS; i++) {
+    const card = document.createElement('div');
+    card.className = 'setup-card';
+    card.innerHTML = `
+      <h3>寶箱 ${i + 1}</h3>
+      <label>禮物名稱</label>
+      <input type="text" class="gift-name" placeholder="例如：新手機" data-index="${i}">
+      <label>禮物圖片（可選）</label>
+      <input type="file" class="gift-image" accept="image/*" data-index="${i}">
+      <div class="preview" id="preview-${i}"><span>無圖片</span></div>
+      <label class="force-label">
+        <input type="radio" name="forced" value="${i}">
+        這是玩家一定會得到的禮物（100%）
+      </label>
+      <label class="last-label">
+        <input type="radio" name="lastflip" value="${i}">
+        這個禮物最後才開出（放棄的那些）
+      </label>
+    `;
+    grid.appendChild(card);
+  }
+
+  document.querySelectorAll('.gift-image').forEach(input => {
+    input.addEventListener('change', (e) => {
+      const idx = e.target.dataset.index;
+      const preview = document.getElementById(`preview-${idx}`);
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          preview.innerHTML = `<img src="${ev.target.result}" alt="preview">`;
+        };
+        reader.readAsDataURL(file);
+      } else {
+        preview.innerHTML = '<span>無圖片</span>';
+      }
+    });
+  });
+
+  document.querySelectorAll('input[name="forced"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      document.querySelectorAll('.setup-card').forEach(c => c.classList.remove('selected'));
+      radio.closest('.setup-card').classList.add('selected');
+    });
+  });
+
+  document.querySelectorAll('input[name="lastflip"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      document.querySelectorAll('.setup-card').forEach(c => c.classList.remove('last-selected'));
+      radio.closest('.setup-card').classList.add('last-selected');
+    });
+  });
+}
+
+function collectGifts() {
+  gifts = [];
+  forcedIndex = -1;
+  lastFlipIndex = -1;
+  const names = document.querySelectorAll('.gift-name');
+  const forcedRadios = document.querySelectorAll('input[name="forced"]');
+  const lastRadios = document.querySelectorAll('input[name="lastflip"]');
+  
+  for (let i = 0; i < NUM_CARDS; i++) {
+    const name = names[i].value.trim() || `禮物 ${i + 1}`;
+    const fileInput = document.querySelector(`.gift-image[data-index="${i}"]`);
+    gifts.push({ name, image: null, fileInput, id: i });
+    if (forcedRadios[i].checked) forcedIndex = i;
+    if (lastRadios[i].checked) lastFlipIndex = i;
+  }
+  return forcedIndex !== -1;
+}
+
+async function prepareImages() {
+  for (let i = 0; i < gifts.length; i++) {
+    const g = gifts[i];
+    if (g.fileInput && g.fileInput.files[0]) {
+      g.image = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.readAsDataURL(g.fileInput.files[0]);
+      });
+    }
+    delete g.fileInput;
+  }
+}
+
+function renderPoolList(containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  gifts.forEach((g) => {
+    const item = document.createElement('div');
+    item.className = 'pool-item' + (g.image ? '' : ' no-img');
+    item.dataset.giftId = g.id;
+    if (g.image) {
+      item.innerHTML = `<img src="${g.image}" alt="${g.name}"><div class="name">${g.name}</div>`;
+    } else {
+      item.innerHTML = `<div class="name">${g.name}</div>`;
+    }
+    container.appendChild(item);
+  });
+}
+
+function crossOutGift(giftId) {
+  document.querySelectorAll(`#pool-list-game .pool-item[data-gift-id="${giftId}"]`).forEach(el => {
+    el.classList.add('crossed');
+  });
+}
+
+document.getElementById('to-pool-btn').addEventListener('click', async () => {
+  if (!collectGifts()) {
+    alert('請選擇玩家一定會得到的禮物！');
+    return;
+  }
+  document.getElementById('to-pool-btn').disabled = true;
+  document.getElementById('to-pool-btn').textContent = '準備中...';
+  await prepareImages();
+  renderPoolList('pool-list-intro');
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('pool-intro').style.display = 'block';
+  document.getElementById('to-pool-btn').disabled = false;
+  document.getElementById('to-pool-btn').textContent = '下一步：介紹禮物池';
+});
+
+document.getElementById('back-to-setup').addEventListener('click', () => {
+  document.getElementById('pool-intro').style.display = 'none';
+  document.getElementById('setup').style.display = 'block';
+});
+
+document.getElementById('start-game-btn').addEventListener('click', () => {
+  startGame();
+});
+
+function startGame() {
+  document.getElementById('pool-intro').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+  chosenCard = -1;
+  hasChanged = false;
+  phase = 'pick';
+  remainingGifts = gifts.filter(g => g.id !== forcedIndex);
+  remainingGifts.sort(() => Math.random() - 0.5);
+  assignment = new Array(NUM_CARDS).fill(null);
+  revealQueue = [];
+
+  renderPoolList('pool-list-game');
+
+  const container = document.getElementById('cards-container');
+  container.innerHTML = '';
+  for (let i = 0; i < NUM_CARDS; i++) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.index = i;
+    card.innerHTML = `
+      <div class="card-inner">
+        <div class="card-front">
+          <div class="num">${i + 1}</div>
+          <div class="gift-box"></div>
+        </div>
+        <div class="card-back">
+          <img src="" alt="" style="display:none;">
+          <div class="name"></div>
+        </div>
+      </div>
+    `;
+    card.addEventListener('click', () => onCardClick(i));
+    container.appendChild(card);
+  }
+  document.getElementById('game-message').textContent = '請選擇一個寶箱吧～';
+  document.getElementById('change-controls').style.display = 'none';
+  document.getElementById('reveal-final').style.display = 'none';
+}
+
+function assignGifts() {
+  assignment = new Array(NUM_CARDS).fill(null);
+  assignment[chosenCard] = gifts[forcedIndex];
+
+  let others = gifts.filter(g => g.id !== forcedIndex);
+  others.sort(() => Math.random() - 0.5);
+
+  let lastGift = null;
+  if (lastFlipIndex !== -1 && lastFlipIndex !== forcedIndex) {
+    lastGift = others.find(g => g.id === lastFlipIndex);
+    if (lastGift) {
+      others = others.filter(g => g.id !== lastFlipIndex);
+    }
+  }
+
+  revealQueue = [...others];
+  if (lastGift) revealQueue.push(lastGift);
+}
+
+function onCardClick(index) {
+  if (phase === 'pick') {
+    chosenCard = index;
+    document.querySelectorAll('.card').forEach(c => c.classList.remove('selected-gift'));
+    document.querySelector(`.card[data-index="${index}"]`).classList.add('selected-gift', 'disabled');
+    phase = 'change';
+    document.getElementById('game-message').textContent = '已選擇寶箱！你有一次機會更改。';
+    document.getElementById('change-controls').style.display = 'block';
+    document.querySelectorAll('.card').forEach(c => {
+      if (parseInt(c.dataset.index) !== chosenCard) c.classList.remove('disabled');
+    });
+    return;
+  }
+
+  if (phase === 'change' && !hasChanged) {
+    if (index === chosenCard) return;
+    hasChanged = true;
+    document.querySelector(`.card[data-index="${chosenCard}"]`).classList.remove('selected-gift');
+    chosenCard = index;
+    document.querySelector(`.card[data-index="${index}"]`).classList.add('selected-gift');
+    document.getElementById('game-message').textContent = '已更改選擇！';
+    document.getElementById('change-controls').style.display = 'none';
+    enterFlipPhase();
+    return;
+  }
+
+  if (phase === 'flip-others') {
+    if (index === chosenCard) return;
+    const card = document.querySelector(`.card[data-index="${index}"]`);
+    if (card.classList.contains('flipped')) return;
+
+    if (revealQueue.length === 0) return;
+    const gift = revealQueue.shift();
+    assignment[index] = gift;
+    revealCard(card, gift);
+
+    const othersFlipped = Array.from(document.querySelectorAll('.card')).every((c) => {
+      const idx = parseInt(c.dataset.index);
+      return idx === chosenCard || c.classList.contains('flipped');
+    });
+    if (othersFlipped) {
+      phase = 'reveal-final';
+      document.getElementById('game-message').textContent = '其他寶箱都已打開。禮物池剩下的就是你的！';
+      document.getElementById('reveal-final').style.display = 'block';
+      document.querySelectorAll('.card').forEach(c => c.classList.add('disabled'));
+    }
+  }
+}
+
+function enterFlipPhase() {
+  phase = 'flip-others';
+  assignGifts();
+  document.getElementById('change-controls').style.display = 'none';
+  document.getElementById('game-message').textContent = '現在逐一點擊其他寶箱打開（可任意順序）。所選的寶箱暫時保持關閉。';
+  document.querySelectorAll('.card').forEach(c => {
+    const idx = parseInt(c.dataset.index);
+    if (idx !== chosenCard) c.classList.remove('disabled');
+    else c.classList.add('disabled');
+  });
+}
+
+document.getElementById('confirm-choice-btn').addEventListener('click', () => {
+  if (phase !== 'change') return;
+  hasChanged = true;
+  document.getElementById('change-controls').style.display = 'none';
+  enterFlipPhase();
+});
+
+function revealCard(cardEl, gift) {
+  const back = cardEl.querySelector('.card-back');
+  const img = back.querySelector('img');
+  const nameEl = back.querySelector('.name');
+  nameEl.textContent = gift.name;
+  if (gift.image) {
+    img.src = gift.image;
+    img.style.display = 'block';
+  } else {
+    img.style.display = 'none';
+  }
+  cardEl.classList.add('flipped', 'disabled');
+  crossOutGift(gift.id);
+}
+
+document.getElementById('reveal-chosen-btn').addEventListener('click', () => {
+  const card = document.querySelector(`.card[data-index="${chosenCard}"]`);
+  revealCard(card, assignment[chosenCard]);
+  document.getElementById('game-message').textContent = '這就是你得到的禮物！';
+  document.getElementById('reveal-final').style.display = 'none';
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('setup').style.display = 'block';
+  document.getElementById('to-pool-btn').disabled = false;
+  document.getElementById('to-pool-btn').textContent = '下一步：介紹禮物池';
+  document.querySelectorAll('input[name="forced"]').forEach(r => r.checked = false);
+  document.querySelectorAll('input[name="lastflip"]').forEach(r => r.checked = false);
+  document.querySelectorAll('.setup-card').forEach(c => c.classList.remove('selected', 'last-selected'));
+});
+
+initSetup();
+</script>
+</body>
+</html>
