@@ -218,6 +218,15 @@
   #change-controls, #reveal-final { text-align: center; margin-top: 12px; display: none; }
   .message { text-align: center; font-size: 1.1em; margin: 10px 0; color: var(--pink-dark); font-weight: bold; }
   #gift-pool-game h2 { text-align: center; color: var(--pink-dark); font-size: 1.5em; margin: 0 0 6px; }
+  .video-upload {
+    background: #fff;
+    border-radius: 24px;
+    padding: 16px;
+    border: 3px solid #ffd0e0;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  .video-upload h3 { margin: 0 0 10px; color: #ff6b9d; }
   #result-page {
     display: none;
     position: fixed;
@@ -254,6 +263,11 @@
 <body>
   <h1>梓豪與他的六個寶箱</h1>
   <div id="setup">
+    <div class="video-upload">
+      <h3>結算影片（可選）</h3>
+      <input type="file" id="result-video-input" accept="video/*">
+      <p id="video-status" style="color:#a07080; font-size:0.85em; margin:8px 0 0;">未選擇影片</p>
+    </div>
     <div class="setup-grid" id="setup-grid"></div>
     <div class="controls">
       <button id="to-pool-btn">下一步：介紹禮物池</button>
@@ -288,7 +302,8 @@
   </div>
   <div id="result-page">
     <h2>🎉 結算！你得到了這個禮物！</h2>
-    <video id="result-video" src="result-video.mp4" controls autoplay muted playsinline></video>
+    <video id="result-video" controls autoplay muted playsinline></video>
+    <p id="no-video-msg" style="display:none; color:#a07080;">沒有上傳結算影片</p>
     <div class="controls" style="margin-top:20px;">
       <button id="back-from-result" class="secondary">返回設定</button>
     </div>
@@ -304,6 +319,23 @@ let phase = 'pick';
 let assignment = [];
 let revealQueue = [];
 let remainingGifts = [];
+let resultVideoUrl = null;
+
+document.getElementById('result-video-input').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  const status = document.getElementById('video-status');
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      resultVideoUrl = ev.target.result;
+      status.textContent = '已選擇：' + file.name;
+    };
+    reader.readAsDataURL(file);
+  } else {
+    resultVideoUrl = null;
+    status.textContent = '未選擇影片';
+  }
+});
 
 function initSetup() {
   const grid = document.getElementById('setup-grid');
@@ -588,11 +620,20 @@ document.getElementById('reveal-chosen-btn').addEventListener('click', () => {
   document.getElementById('reveal-final').style.display = 'none';
   setTimeout(() => {
     const resultPage = document.getElementById('result-page');
+    const video = document.getElementById('result-video');
+    const noMsg = document.getElementById('no-video-msg');
+    if (resultVideoUrl) {
+      video.src = resultVideoUrl;
+      video.style.display = 'block';
+      noMsg.style.display = 'none';
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    } else {
+      video.style.display = 'none';
+      noMsg.style.display = 'block';
+    }
     resultPage.style.display = 'flex';
     setTimeout(() => resultPage.classList.add('show'), 50);
-    const video = document.getElementById('result-video');
-    video.currentTime = 0;
-    video.play().catch(() => {});
   }, 800);
 });
 
